@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>V2C Streamer — AI Character Interface</title>
+    <meta name="description"
+        content="Upload a video or paste a link to generate an AI streamer character you can chat with live." />
+    <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+    <div class="app-shell">
+
+        <!-- ══ HEADER ══════════════════════════════════════════════ -->
+        <header class="app-header">
+            <div class="header-left">
+
+                <!-- URL Input -->
+                <div class="url-input-wrap">
+                    <svg class="ico-search" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                    </svg>
+                    <input id="url-input" class="url-input" type="text"
+                        placeholder="Paste video link to generate prompt..." autocomplete="off" spellcheck="false" />
+                </div>
+
+                <!-- Generate Button -->
+                <button id="btn-generate" class="btn-generate">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                    </svg>
+                    Generate Prompt
+                </button>
+
+            </div>
+
+            <!-- Logo -->
+            <div class="logo">V2C</div>
+        </header>
+
+        <!-- ══ MAIN ════════════════════════════════════════════════ -->
+        <main class="app-main">
+
+            <!-- ── LEFT COLUMN ─────────────────────────────────────── -->
+            <section class="col-left">
+
+                <!-- Video Player / Upload Zone -->
+                <div class="video-player" id="video-player">
+
+                    <!-- Generating Overlay (moved here) -->
+                    <div class="generating-overlay hidden" id="generating-overlay">
+                        <div class="gen-spinner"></div>
+                        <div class="gen-label" id="gen-label">Analyzing video...</div>
+                        <div class="gen-progress-wrap">
+                            <div class="gen-progress-bar" id="gen-progress-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="upload-zone" id="upload-zone">
+                        <!-- ① Upload Icon ABOVE the text -->
+                        <div class="upload-icon-wrap">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                        </div>
+                        <span class="upload-label">Paste a video link or upload a file.</span>
+                        <span class="upload-sublabel">Supports YouTube, MP4, MOV, AVI</span>
+                        <input id="video-upload-input" type="file" accept="video/*" class="hidden"
+                            style="display:none" />
+                    </div>
+                </div>
+
+                <!-- Prompt Section -->
+                <div class="prompt-section">
+
+                    <div class="prompt-header">
+                        <div class="prompt-title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                <circle cx="9" cy="7" r="4" />
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                            </svg>
+                            <span id="prompt-title-text">Prompt</span>
+                        </div>
+
+                        <!-- Edit / Apply Toggle -->
+                        <div class="toggle-group hidden" id="prompt-toggle-group" style="display:none">
+                            <button id="toggle-edit" class="toggle-btn active" onclick="togglePromptMode('edit')">
+                                <svg style="display:inline-block;vertical-align:-2px;margin-right:4px" width="11"
+                                    height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                </svg>
+                                Edit
+                            </button>
+                            <button id="toggle-apply" class="toggle-btn" onclick="togglePromptMode('apply')">
+                                <svg style="display:inline-block;vertical-align:-2px;margin-right:4px" width="11"
+                                    height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                                    stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                                Apply
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="prompt-body" id="prompt-body">
+
+                        <!-- Empty Hint (before generation) -->
+                        <div class="prompt-empty-hint" id="prompt-empty-hint">
+                            <div
+                                style="width:48px;height:48px;border-radius:50%;background:var(--bg-input);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:center;">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="1.6" opacity="0.4" stroke-linecap="round" stroke-linejoin="round">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                                </svg>
+                            </div>
+                            <p style="font-size:13px;color:var(--text-dim)">Generate a prompt from a video<br />to see
+                                AI character details here.</p>
+                        </div>
+
+                        <!-- Prompt Display -->
+                        <div id="prompt-text"
+                            style="font-size:23px;color:var(--text-secondary);line-height:1.75;white-space:pre-wrap;word-break:break-word;">
+                        </div>
+
+                        <!-- Prompt Editor -->
+                        <textarea id="prompt-editor" class="hidden"
+                            style="display:none;width:100%;height:300px;background:transparent;border:none;outline:none;resize:none;font-family:inherit;font-size:23px;color:var(--text-secondary);line-height:1.75;"
+                            spellcheck="false"></textarea>
+
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ── RIGHT COLUMN ─────────────────────────────────────── -->
+            <section class="col-right">
+
+                <!-- Top Nav -->
+                <div class="right-nav">
+                    <nav class="tab-list">
+                        <button id="tab-chat" class="tab-btn" onclick="switchTab('chat')">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                            </svg>
+                            Chat
+                        </button>
+                        <button id="tab-memory" class="tab-btn" onclick="switchTab('memory')">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <path d="M12 8v4l3 3" />
+                            </svg>
+                            Memory
+                        </button>
+                        <button id="tab-persona" class="tab-btn" onclick="switchTab('persona')">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                <circle cx="12" cy="7" r="4" />
+                            </svg>
+                            Persona
+                        </button>
+                        <button id="tab-notes" class="tab-btn" onclick="switchTab('notes')">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                <polyline points="14 2 14 8 20 8" />
+                                <line x1="16" y1="13" x2="8" y2="13" />
+                                <line x1="16" y1="17" x2="8" y2="17" />
+                                <polyline points="10 9 9 9 8 9" />
+                            </svg>
+                            Notes
+                        </button>
+                    </nav>
+
+                    <!-- Language Selector -->
+                    <div class="lang-selector">
+                        <button class="lang-btn" onclick="toggleLangDropdown()">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="2" y1="12" x2="22" y2="12" />
+                                <path
+                                    d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                            </svg>
+                            <span id="lang-btn-label">Auto</span>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="6 9 12 15 18 9" />
+                            </svg>
+                        </button>
+                        <div class="lang-dropdown" id="lang-dropdown">
+                            <div class="lang-item" onclick="selectLang('English')">🇺🇸 English</div>
+                            <div class="lang-item" onclick="selectLang('Korean')">🇰🇷 Korean</div>
+                            <div class="lang-item" onclick="selectLang('Japanese')">🇯🇵 Japanese</div>
+                            <div class="lang-item" onclick="selectLang('Chinese')">🇨🇳 Chinese</div>
+                            <div class="lang-item" onclick="selectLang('Spanish')">🇪🇸 Spanish</div>
+                            <div class="lang-item" onclick="selectLang('French')">🇫🇷 French</div>
+                            <div class="lang-item" onclick="selectLang('German')">🇩🇪 German</div>
+                            <div class="lang-item" onclick="selectLang('Russian')">🇷🇺 Russian</div>
+                            <div class="lang-item" onclick="selectLang('Italian')">🇮🇹 Italian</div>
+                            <div class="lang-item" onclick="selectLang('Portuguese')">🇵🇹 Portuguese</div>
+                            <div class="lang-item" onclick="selectLang('Hindi')">🇮🇳 Hindi</div>
+                            <div class="lang-item" onclick="selectLang('Arabic')">🇸🇦 Arabic</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Tab Content Container ─────────────────────────── -->
+                <div class="tab-content-wrap">
+
+                    <!-- ═ CHAT PANEL ═══════════════════════════════════ -->
+                    <div class="tab-panel" id="panel-chat">
+
+                        <!-- Apply loading overlay -->
+                        <div class="applying-overlay hidden" id="applying-overlay">
+                            <div class="apply-spinner"></div>
+                            <div class="apply-label">Initializing Character...</div>
+                            <div class="apply-sub">Setting up Annie's personality</div>
+                            <div class="apply-steps">
+                                <div class="apply-step">
+                                    <div class="step-dot"></div>
+                                    Loading character profile...
+                                </div>
+                                <div class="apply-step">
+                                    <div class="step-dot"></div>
+                                    Initializing chat context...
+                                </div>
+                                <div class="apply-step">
+                                    <div class="step-dot"></div>
+                                    Calibrating response style...
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Messages -->
+                        <div class="chat-messages" id="chat-messages">
+                            <!-- Empty State -->
+                            <div class="chat-empty-state" id="chat-empty-state">
+                                <div class="hint-icon">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="1.6" opacity="0.4" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                                    </svg>
+                                </div>
+                                <p>Generate a prompt, then click<br /><strong>Apply</strong> to start chatting with
+                                    Annie.</p>
+                            </div>
+                        </div>
+
+                        <!-- Chat Input -->
+                        <div class="chat-input-area">
+                            <div class="input-card">
+                                <textarea id="chat-input"
+                                    placeholder="Enter to send message. Alt/Shift +Enter for linebreak."
+                                    maxlength="4000"></textarea>
+                                <div class="input-toolbar">
+                                    <span id="char-counter">0/4000</span>
+                                    <button class="btn-send" id="btn-send" title="Send Message">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+                                            stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                                            stroke-linejoin="round">
+                                            <line x1="22" y1="2" x2="11" y2="13" />
+                                            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ═ MEMORY PANEL ══════════════════════════════════ -->
+                    <div class="tab-panel" id="panel-memory">
+                        <div class="panel-content">
+                            <div class="section-label">Conversation Summary</div>
+                            <div class="memory-card">The user (VIP) has joined the stream and donated a significant
+                                amount ($500). Annie is currently overwhelmed and has stopped gameplay to acknowledge
+                                the gesture.</div>
+                            <div class="memory-card">Key Context: The user is established as a frequent high-level
+                                donator. Annie treats them with maximum priority attention at all times.</div>
+
+                            <div class="section-label" style="margin-top:24px">Key Events</div>
+                            <div class="memory-card">
+                                <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
+                                    <span style="font-size:31px">🎮</span>
+                                    <div>
+                                        <div
+                                            style="font-size:21px;font-weight:600;color:var(--text-primary);margin-bottom:2px">
+                                            Stream started — Just Chatting</div>
+                                        <div style="font-size:21px;color:var(--text-dim)">7:18 PM · Annie opened with
+                                            game update complaints</div>
+                                    </div>
+                                </div>
+                                <div style="display:flex;gap:10px;align-items:flex-start">
+                                    <span style="font-size:31px">💸</span>
+                                    <div>
+                                        <div
+                                            style="font-size:21px;font-weight:600;color:var(--text-primary);margin-bottom:2px">
+                                            VIP joined the chat</div>
+                                        <div style="font-size:21px;color:var(--text-dim)">7:21 PM · Triggered VIP
+                                            entrance chime</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ═ PERSONA PANEL ══════════════════════════════════ -->
+                    <div class="tab-panel" id="panel-persona">
+                        <div class="panel-content">
+                            <div class="field-group">
+                                <label class="field-label">User Persona Name</label>
+                                <input class="field-input" type="text" value="Ultimate VIP" />
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">Persona Description</label>
+                                <textarea
+                                    class="field-textarea">The channel's most loyal supporter. Known for high-value donations and requesting specific interactive streams. Highly respected by Annie — she drops everything the moment this user appears in chat.</textarea>
+                            </div>
+                            <div class="field-group">
+                                <label class="field-label">Relationship Status</label>
+                                <input class="field-input" type="text" value="Top Donator / VIP / Whale 🐋" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ═ NOTES PANEL ══════════════════════════════════ -->
+                    <div class="tab-panel" id="panel-notes">
+                        <div class="panel-content" style="height:100%;display:flex;flex-direction:column;">
+                            <div class="section-label">Session Notes</div>
+                            <textarea id="notes-textarea"
+                                style="flex:1;width:100%;background:transparent;border:none;outline:none;font-family:inherit;font-size:23px;color:var(--text-secondary);resize:none;line-height:1.75;margin-top:8px;">Session started with a 'Just Chatting' segment. Focus on high-energy reactions for the next 15 minutes.
+
+Annie should acknowledge all donations above $50 immediately and pause gameplay if needed.
+
+VIP request: interactive dance reaction at 500 viewer milestone.</textarea>
+                        </div>
+                    </div>
+
+                </div><!-- /.tab-content-wrap -->
+
+            </section>
+
+        </main>
+    </div>
+
+    <script src="app2.js"></script>
+</body>
+
+</html>
